@@ -1,4 +1,8 @@
 package com.tecnologico.auditflow.entity.enums;
 
-public class CriticalityLevel {
+public enum CriticalityLevel {
+    LOW,
+    MEDIUM,
+    HIGH,
+    CRITICAL
 }

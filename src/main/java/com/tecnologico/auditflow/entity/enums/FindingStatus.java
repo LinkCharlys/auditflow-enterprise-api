@@ -1,4 +1,7 @@
 package com.tecnologico.auditflow.entity.enums;
 
-public class FindingStatus {
+public enum FindingStatus {
+    OPEN,
+    IN_REMEDIATION,
+    SOLVED
 }
