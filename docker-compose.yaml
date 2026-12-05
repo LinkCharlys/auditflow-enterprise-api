@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: auditflow-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: auditflow_db
+      POSTGRES_USER: auditflow_user
+      POSTGRES_PASSWORD: auditflow_pass
+    ports:
+      - "5432:5432"
+    volumes:
+      - auditflow_pgdata:/var/lib/postgresql/data
+
+volumes:
+  auditflow_pgdata:
