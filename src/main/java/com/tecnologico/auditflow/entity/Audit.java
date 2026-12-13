@@ -25,7 +25,7 @@ public class Audit extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
-    private AuditStatus status = AuditStatus.PLANNED;
+    private AuditStatus status = AuditStatus.PLANEADA;
 
     @Column(name = "escalation_reason", length = 500)
     private String escalationReason;

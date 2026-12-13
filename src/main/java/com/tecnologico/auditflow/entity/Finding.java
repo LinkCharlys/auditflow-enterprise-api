@@ -22,7 +22,7 @@ public class Finding extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private FindingStatus status = FindingStatus.OPEN;
+    private FindingStatus status = FindingStatus.ABIERTO;
 
     @Column(name = "due_date", nullable = false)
     private LocalDate dueDate;

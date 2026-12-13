@@ -45,7 +45,7 @@ public class FindingService {
         Audit audit = auditRepository.findById(auditId)
                 .orElseThrow(() -> new ResourceNotFoundException("Auditoría no encontrada con ID: " + auditId));
 
-        if (audit.getStatus() == AuditStatus.CLOSED) {
+        if (audit.getStatus() == AuditStatus.CERRADA) {
             throw new BusinessRuleException("No se pueden registrar hallazgos en una auditoría cerrada");
         }
 
@@ -56,13 +56,13 @@ public class FindingService {
         finding.setTitle(request.title());
         finding.setDescription(request.description());
         finding.setCriticality(request.criticality());
-        finding.setStatus(FindingStatus.OPEN);
+        finding.setStatus(FindingStatus.ABIERTO);
         finding.setDueDate(request.dueDate());
         finding.setAudit(audit);
         finding.setResponsibleUser(responsible);
 
         Finding saved = findingRepository.save(finding);
-        auditTrailService.recordEvent(audit, "FINDING_CREATED",
+        auditTrailService.recordEvent(audit, "HALLAZGO_CREADO",
                 "Hallazgo registrado [" + saved.getCriticality() + "]: " + saved.getTitle());
 
         return findingMapper.toResponse(saved);
@@ -73,15 +73,15 @@ public class FindingService {
         Finding finding = findingRepository.findById(findingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hallazgo no encontrado con ID: " + findingId));
 
-        if (finding.getStatus() == FindingStatus.SOLVED) {
+        if (finding.getStatus() == FindingStatus.SOLVENTADO) {
             throw new BusinessRuleException("Este hallazgo ya fue marcado como solventado");
         }
 
         finding.setRemediationEvidence(request.remediationEvidence());
-        finding.setStatus(FindingStatus.SOLVED);
+        finding.setStatus(FindingStatus.SOLVENTADO);
 
         Finding updated = findingRepository.save(finding);
-        auditTrailService.recordEvent(finding.getAudit(), "FINDING_SOLVED",
+        auditTrailService.recordEvent(finding.getAudit(), "HALLAZGO_SOLVENTADO",
                 "Hallazgo solventado: " + finding.getTitle());
 
         return findingMapper.toResponse(updated);

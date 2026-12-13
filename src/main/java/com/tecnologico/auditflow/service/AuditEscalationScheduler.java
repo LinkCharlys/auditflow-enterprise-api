@@ -30,7 +30,7 @@ public class AuditEscalationScheduler {
     @Transactional
     public void autoEscalateOverdueAudits() {
         LocalDate today = LocalDate.now();
-        List<AuditStatus> activeStatuses = List.of(AuditStatus.PLANNED, AuditStatus.IN_PROGRESS);
+        List<AuditStatus> activeStatuses = List.of(AuditStatus.PLANEADA, AuditStatus.EN_CURSO);
         List<Audit> overdueAudits = auditRepository.findByStatusInAndCommitmentDateBefore(activeStatuses, today);
 
         if (overdueAudits.isEmpty()) {
@@ -41,10 +41,10 @@ public class AuditEscalationScheduler {
 
         for (Audit audit : overdueAudits) {
             String reason = "Escalamiento automático por vencimiento de fecha compromiso (" + audit.getCommitmentDate() + ")";
-            audit.setStatus(AuditStatus.ESCALATED);
+            audit.setStatus(AuditStatus.ESCALADA);
             audit.setEscalationReason(reason);
             auditRepository.save(audit);
-            auditTrailService.recordEvent(audit, "AUDIT_ESCALATED_AUTO", reason);
+            auditTrailService.recordEvent(audit, "AUDITORIA_ESCALADA_AUTO", reason);
         }
     }
 }

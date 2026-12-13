@@ -62,7 +62,7 @@ public class AuditService {
         audit.setName(request.name());
         audit.setAuditedArea(request.auditedArea());
         audit.setCommitmentDate(request.commitmentDate());
-        audit.setStatus(AuditStatus.PLANNED);
+        audit.setStatus(AuditStatus.PLANEADA);
         audit.setLeadAuditor(leadAuditor);
 
         if (request.initialChecklistCriteria() != null) {
@@ -76,7 +76,7 @@ public class AuditService {
         }
 
         Audit saved = auditRepository.save(audit);
-        auditTrailService.recordEvent(saved, "AUDIT_CREATED",
+        auditTrailService.recordEvent(saved, "AUDITORIA_CREADA",
                 "Auditoría creada para el área '" + saved.getAuditedArea() + "' con fecha compromiso " + saved.getCommitmentDate());
 
         return auditMapper.toDetailResponse(saved);
@@ -99,43 +99,43 @@ public class AuditService {
     @Transactional
     public AuditDetailResponse startAudit(Long id) {
         Audit audit = findAuditOrThrow(id);
-        if (audit.getStatus() != AuditStatus.PLANNED) {
-            throw new BusinessRuleException("Solo se puede iniciar una auditoría en estado PLANNED. Estado actual: " + audit.getStatus());
+        if (audit.getStatus() != AuditStatus.PLANEADA) {
+            throw new BusinessRuleException("Solo se puede iniciar una auditoría en estado PLANEADA. Estado actual: " + audit.getStatus());
         }
-        audit.setStatus(AuditStatus.IN_PROGRESS);
+        audit.setStatus(AuditStatus.EN_CURSO);
         Audit updated = auditRepository.save(audit);
-        auditTrailService.recordEvent(updated, "AUDIT_STARTED", "Ejecución de auditoría iniciada");
+        auditTrailService.recordEvent(updated, "AUDITORIA_INICIADA", "Ejecución de auditoría iniciada");
         return auditMapper.toDetailResponse(updated);
     }
 
     @Transactional
     public AuditDetailResponse escalateAudit(Long id, EscalateAuditRequest request) {
         Audit audit = findAuditOrThrow(id);
-        if (audit.getStatus() == AuditStatus.CLOSED) {
-            throw new BusinessRuleException("No se puede escalar una auditoría que ya está cerrada (CLOSED)");
+        if (audit.getStatus() == AuditStatus.CERRADA) {
+            throw new BusinessRuleException("No se puede escalar una auditoría que ya está cerrada (CERRADA)");
         }
-        audit.setStatus(AuditStatus.ESCALATED);
+        audit.setStatus(AuditStatus.ESCALADA);
         audit.setEscalationReason(request.reason());
         Audit updated = auditRepository.save(audit);
-        auditTrailService.recordEvent(updated, "AUDIT_ESCALATED_MANUAL", "Escalamiento manual: " + request.reason());
+        auditTrailService.recordEvent(updated, "AUDITORIA_ESCALADA_MANUAL", "Escalamiento manual: " + request.reason());
         return auditMapper.toDetailResponse(updated);
     }
 
     @Transactional
     public AuditDetailResponse closeAudit(Long id) {
         Audit audit = findAuditOrThrow(id);
-        if (audit.getStatus() == AuditStatus.CLOSED) {
+        if (audit.getStatus() == AuditStatus.CERRADA) {
             throw new BusinessRuleException("La auditoría ya se encuentra cerrada");
         }
 
-        long pendingFindings = findingRepository.countByAuditIdAndStatusNot(id, FindingStatus.SOLVED);
+        long pendingFindings = findingRepository.countByAuditIdAndStatusNot(id, FindingStatus.SOLVENTADO);
         if (pendingFindings > 0) {
             throw new BusinessRuleException("No se puede cerrar la auditoría porque tiene " + pendingFindings + " hallazgo(s) sin solventar");
         }
 
-        audit.setStatus(AuditStatus.CLOSED);
+        audit.setStatus(AuditStatus.CERRADA);
         Audit updated = auditRepository.save(audit);
-        auditTrailService.recordEvent(updated, "AUDIT_CLOSED", "Auditoría cerrada formalmente sin hallazgos pendientes");
+        auditTrailService.recordEvent(updated, "AUDITORIA_CERRADA", "Auditoría cerrada formalmente sin hallazgos pendientes");
         return auditMapper.toDetailResponse(updated);
     }
 

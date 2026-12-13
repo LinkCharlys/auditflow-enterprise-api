@@ -23,6 +23,12 @@ jwt:
   secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
   expiration-ms: 86400000
 
+auditflow:
+  scheduler:
+    # Escalamiento automático de auditorías vencidas (cron Spring: seg min hora día mes día-semana).
+    # Por defecto: todos los días a las 00:00. Ejemplo cada hora: "0 0 * * * *".
+    escalation-cron: ${AUDITFLOW_ESCALATION_CRON:0 0 0 * * *}
+
 management:
   endpoints:
     web:

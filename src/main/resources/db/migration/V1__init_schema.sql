@@ -7,12 +7,13 @@ CREATE TABLE users (
                        active BOOLEAN NOT NULL DEFAULT TRUE,
                        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                       created_by VARCHAR(120) NOT NULL DEFAULT 'SYSTEM'
+                       created_by VARCHAR(120) NOT NULL DEFAULT 'SYSTEM',
+                       updated_by VARCHAR(120) NOT NULL DEFAULT 'SYSTEM'
 );
 
 CREATE TABLE audits (
                         id BIGSERIAL PRIMARY KEY,
-                        code VARCHAR(20) NOT NULL UNIQUE,
+                        code VARCHAR(15) NOT NULL UNIQUE,
                         name VARCHAR(150) NOT NULL,
                         audited_area VARCHAR(100) NOT NULL,
                         commitment_date DATE NOT NULL,
@@ -21,18 +22,20 @@ CREATE TABLE audits (
                         lead_auditor_id BIGINT NOT NULL REFERENCES users(id),
                         created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                         updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                        created_by VARCHAR(120) NOT NULL DEFAULT 'SYSTEM'
+                        created_by VARCHAR(120) NOT NULL DEFAULT 'SYSTEM',
+                        updated_by VARCHAR(120) NOT NULL DEFAULT 'SYSTEM'
 );
 
 CREATE TABLE checklist_items (
                                  id BIGSERIAL PRIMARY KEY,
                                  audit_id BIGINT NOT NULL REFERENCES audits(id) ON DELETE CASCADE,
-                                 criterion VARCHAR(300) NOT NULL,
+                                 criterion VARCHAR(255) NOT NULL,
                                  compliant BOOLEAN,
                                  observations VARCHAR(500),
                                  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                                  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                                 created_by VARCHAR(120) NOT NULL DEFAULT 'SYSTEM'
+                                 created_by VARCHAR(120) NOT NULL DEFAULT 'SYSTEM',
+                                 updated_by VARCHAR(120) NOT NULL DEFAULT 'SYSTEM'
 );
 
 CREATE TABLE findings (
@@ -47,7 +50,8 @@ CREATE TABLE findings (
                           remediation_evidence TEXT,
                           created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
                           updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                          created_by VARCHAR(120) NOT NULL DEFAULT 'SYSTEM'
+                          created_by VARCHAR(120) NOT NULL DEFAULT 'SYSTEM',
+                          updated_by VARCHAR(120) NOT NULL DEFAULT 'SYSTEM'
 );
 
 CREATE TABLE audit_trail (
