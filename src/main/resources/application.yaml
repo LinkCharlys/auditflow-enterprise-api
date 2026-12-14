@@ -1,10 +1,13 @@
 spring:
   application:
     name: auditflow-enterprise-api
+  config:
+    # Carga opcional del archivo .env de la raíz (formato clave=valor).
+    import: optional:file:.env[.properties]
   datasource:
-    url: jdbc:postgresql://localhost:5432/auditflow_db
-    username: auditflow_user
-    password: auditflow_pass
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/auditflow_db}
+    username: ${DB_USERNAME:auditflow_user}
+    password: ${DB_PASSWORD:auditflow_pass}
     driver-class-name: org.postgresql.Driver
   jpa:
     hibernate:
@@ -20,8 +23,9 @@ spring:
     locations: classpath:db/migration
 
 jwt:
-  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
-  expiration-ms: 86400000
+  # Valor por defecto solo para desarrollo local; define JWT_SECRET en cualquier otro entorno.
+  secret: ${JWT_SECRET:+tr20RLYpp63+iLOatTCeRrUVu745Rt+tQIFu279X44sf8eQT10kOokbskUe0waY}
+  expiration-ms: ${JWT_EXPIRATION_MS:86400000}
 
 auditflow:
   scheduler:
@@ -37,3 +41,13 @@ management:
   endpoint:
     health:
       show-details: when_authorized
+  info:
+    env:
+      enabled: true
+
+# Expuesto en /actuator/info
+info:
+  app:
+    name: AuditFlow Enterprise API
+    description: API REST de gestión de auditorías y cumplimiento operativo
+    version: 0.0.1-SNAPSHOT
