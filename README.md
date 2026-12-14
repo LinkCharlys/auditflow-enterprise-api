@@ -1,6 +1,6 @@
 # AuditFlow Enterprise API
 
-API REST para gestionar auditorías internas y de cumplimiento operativo: planificación, checklist de criterios, hallazgos con su solventación y revisión, escalamiento (manual y automático) y bitácora de trazabilidad.
+API REST para gestionar auditorías internas y de cumplimiento operativo: planificación, checklist de criterios, hallazgos con su solventación y revisión, escalamiento (manual y automático), comentarios y bitácora de trazabilidad.
 
 ## Stack tecnológico
 
@@ -41,11 +41,11 @@ src/main/java/com/tecnologico/auditflow
 ├── entity/        Audit, ChecklistItem, Finding, AuditTrail, User, enums/
 ├── exception/     GlobalExceptionHandler y excepciones de negocio
 ├── mapper/        AuditMapper, FindingMapper, ChecklistItemMapper
-├── repository/    interfaces Spring Data
+├── repository/    interfaces Spring Data, consultas JPQL y AuditSpecification
 ├── security/      JwtService, JwtAuthenticationFilter, manejadores 401/403
 ├── service/       AuditService, FindingService, AuditTrailService, AuditEscalationScheduler
 └── validation/    @ValidAuditCode y AuditCodeValidator
-src/main/resources/db/migration   V1 esquema, V2 datos semilla, V3 contraseñas semilla
+src/main/resources/db/migration   V1 esquema, V2 datos semilla, V3 contraseñas semilla, V4 hallazgo y checklist
 ```
 
 ## Trazabilidad y componentes clave
@@ -86,7 +86,7 @@ Reglas principales:
 - Solo se cierra desde `EN_REVISION` y con todos los hallazgos en `SOLVENTADO`.
 - El checklist se evalúa en `EN_CURSO` o `EN_REVISION`.
 - En `ESCALADA` se bloquean el checklist, el registro de hallazgos nuevos y el cierre. La solventación de hallazgos existentes sigue permitida.
-- En `CERRADA` no se permite ninguna modificación.
+- En `CERRADA` no se permite ninguna modificación ni comentario. Una auditoría `ESCALADA` sí admite comentarios.
 - Resolver un escalamiento exige nueva fecha compromiso y nota; además reprograma los hallazgos vencidos sin solventar a esa fecha y lo registra en la bitácora.
 
 ## Máquina de estados de hallazgos
@@ -106,11 +106,14 @@ stateDiagram-v2
 
 Los hallazgos se registran solo con la auditoría en `EN_CURSO` o `EN_REVISION`. `remediate` requiere evidencia de solventación. Criticidad: `BAJA`, `MEDIA`, `ALTA`, `CRITICA`.
 
+Un hallazgo puede ligarse, de forma opcional, a un criterio del checklist de su misma auditoría (`checklistItemId`). Un criterio de otra auditoría responde 422 y uno inexistente, 404.
+
 ## Control de acceso por roles
 
 | Acción | `ROLE_ADMIN` | `ROLE_LEAD_AUDITOR` | `ROLE_JUNIOR_AUDITOR` | `ROLE_AUDITED_AREA` |
 |---|:-:|:-:|:-:|:-:|
-| Consultar auditorías, hallazgos e historial | ✅ | ✅ | ✅ | ✅ |
+| Consultar auditorías, métricas, hallazgos e historial | ✅ | ✅ | ✅ | ✅ |
+| Comentar en la bitácora | ✅ | ✅ | ✅ | ✅ |
 | Crear auditoría | ✅ | ✅ | ❌ | ❌ |
 | Iniciar, enviar a revisión y cerrar | ✅ | ✅ | ❌ | ❌ |
 | Escalar y resolver escalamiento | ✅ | ✅ | ❌ | ❌ |
@@ -135,9 +138,11 @@ Base local: `http://localhost:8080`
 | Método | Ruta | Descripción | Éxito |
 |---|---|---|---|
 | POST | `/api/v1/audits` | Crear auditoría con checklist inicial | 201 |
-| GET | `/api/v1/audits` | Listado paginado (`status`, `page`, `size`, `sort`) | 200 |
+| GET | `/api/v1/audits` | Listado paginado con filtros (ver abajo) | 200 |
+| GET | `/api/v1/audits/metrics` | Resumen de auditorías no cerradas con hallazgos abiertos y críticos | 200 |
 | GET | `/api/v1/audits/{id}` | Detalle | 200 |
 | GET | `/api/v1/audits/{id}/history` | Bitácora de la auditoría | 200 |
+| POST | `/api/v1/audits/{id}/comments` | Comentario manual (`COMMENT_ADDED`, máximo 500 caracteres) | 201 |
 | PATCH | `/api/v1/audits/{id}/start` | Iniciar | 200 |
 | PATCH | `/api/v1/audits/{id}/submit-review` | Enviar a revisión | 200 |
 | PATCH | `/api/v1/audits/{auditId}/checklist/{itemId}` | Evaluar un criterio | 200 |
@@ -145,11 +150,24 @@ Base local: `http://localhost:8080`
 | PATCH | `/api/v1/audits/{id}/resolve-escalation` | Resolver escalamiento | 200 |
 | PATCH | `/api/v1/audits/{id}/close` | Cerrar | 200 |
 
+#### Filtros del listado
+
+Todos son opcionales y se combinan con AND.
+
+| Parámetro | Coincidencia |
+|---|---|
+| `status` | Estado exacto |
+| `projectCode` | Parte del código de la auditoría, sin distinguir mayúsculas |
+| `area` | Parte del área auditada, sin distinguir mayúsculas |
+| `page`, `size`, `sort` | Paginación (10 por página, más recientes primero) |
+
+Ejemplo: `/api/v1/audits?status=EN_CURSO&projectCode=OPE&area=core`
+
 ### Hallazgos
 
 | Método | Ruta | Descripción | Éxito |
 |---|---|---|---|
-| POST | `/api/v1/audits/{auditId}/findings` | Registrar hallazgo | 201 |
+| POST | `/api/v1/audits/{auditId}/findings` | Registrar hallazgo (`checklistItemId` opcional) | 201 |
 | GET | `/api/v1/audits/{auditId}/findings` | Hallazgos de una auditoría | 200 |
 | PATCH | `/api/v1/findings/{findingId}/start-remediation` | Iniciar solventación | 200 |
 | PATCH | `/api/v1/findings/{findingId}/remediate` | Enviar evidencia | 200 |
@@ -246,17 +264,43 @@ Invoke-RestMethod -Uri http://localhost:8080/api/v1/audits -Headers @{ Authoriza
 .\mvnw clean test
 ```
 
-No requieren PostgreSQL ni Docker: el perfil `test` usa H2 en memoria con Flyway desactivado (por lo tanto, no validan las migraciones). Son 126 ejecuciones.
+No requieren PostgreSQL ni Docker: el perfil `test` usa H2 en memoria con Flyway desactivado (por lo tanto, no validan las migraciones). Son 156 ejecuciones.
 
 | Clase | Qué cubre | Ejecuciones |
 |---|---|---|
-| `AuditServiceTest` | Transiciones, cierre, escalamiento y bloqueos | 17 |
-| `FindingServiceTest` | Ciclo de vida de los hallazgos | 13 |
+| `AuditServiceTest` | Transiciones, cierre, escalamiento, comentarios y bloqueos | 23 |
+| `FindingServiceTest` | Ciclo de vida de los hallazgos y vínculo con el checklist | 16 |
 | `AuditEscalationSchedulerTest` | Escalamiento automático | 3 |
 | `AuditTrailServiceTest` | Actor registrado y recorte del detalle | 2 |
-| `SecurityRbacTest` | Matriz de roles, 401/403 e inicio de sesión | 86 |
+| `AuditSpecificationTest` | Filtros dinámicos sobre H2 | 6 |
+| `JpqlQueriesTest` | Consultas `@Query` sobre H2 | 3 |
+| `AuditCommentFlowTest` | Comentario de extremo a extremo con JWT | 2 |
+| `SecurityRbacTest` | Matriz de roles, 401/403 e inicio de sesión | 96 |
 | `PublicRoutesTest` | Rutas públicas | 4 |
 | `AuditflowEnterpriseApiApplicationTests` | Arranque del contexto | 1 |
+
+## Mapa de la bitácora teórico-práctica
+
+Dónde mirar en el código para cada tema de la defensa.
+
+| # | Tema | Dónde está |
+|:-:|---|---|
+| 1 | IoC e inyección por constructor | `AuditService`, `FindingService` (`@RequiredArgsConstructor`), constructor de `JwtService` |
+| 2 | `@OneToMany`, `@ManyToOne` y `mappedBy` | `Audit.checklistItems` y `Audit.findings`; lado dueño en `ChecklistItem.audit` y `Finding.audit` |
+| 3 | `@Data` frente a carga `LAZY` | Paquete `entity`: `@Getter`/`@Setter` sin `@Data`, relaciones `LAZY` |
+| 4 | Flyway frente a `ddl-auto` | `application.yaml` (`ddl-auto: validate`) y `db/migration` V1 a V4 |
+| 5 | DTO frente a entidad | Paquetes `dto` y `controller` |
+| 6 | Código generado por MapStruct | Paquete `mapper`; implementaciones en `target/generated-sources/annotations` tras compilar |
+| 7 | `@RestControllerAdvice` ante `@Valid` | `GlobalExceptionHandler.handleMethodArgumentNotValid`; prueba `AuditCommentFlowTest.blankComment_isBadRequest` |
+| 8 | Estados de entidad JPA y *dirty checking* | `AuditService.resolveEscalation` cambia la fecha de los hallazgos sin llamar a `save` |
+| 9 | `@Transactional`: *rollback* y `readOnly = true` | Capa `service`; `BusinessRuleException` es `RuntimeException` y revierte la transacción |
+| 10 | Problema N+1 | `@EntityGraph` en `AuditRepository` y `FindingRepository`, `JOIN FETCH` en `findOverdue`, `default_batch_fetch_size` |
+| 11 | `List`, `Slice`, `Page` y `Specification` | `Page` con `AuditSpecification` en el listado; `List` en historial y hallazgos. `Slice` no se usa |
+| 12 | Flujo de `JwtAuthenticationFilter` | `security/JwtAuthenticationFilter` |
+| 13 | `STATELESS` y usuario desactivado | `SecurityConfig`, `CustomUserDetailsService`; prueba `SecurityRbacTest.tokenOfDeactivatedUser_isUnauthorized` |
+| 14 | 401 frente a 403 | `RestAuthenticationEntryPoint` y `RestAccessDeniedHandler` |
+| 15 | `@ExtendWith(MockitoExtension)` frente a `@SpringBootTest` | `AuditServiceTest` frente a `AuditCommentFlowTest`; además `@WebMvcTest` y `@DataJpaTest` |
+| 16 | Patrón AAA, `assertThrows` y `verify` | `AuditServiceTest.createAudit_duplicateCode_throwsConflict` |
 
 ## Limitaciones conocidas
 
