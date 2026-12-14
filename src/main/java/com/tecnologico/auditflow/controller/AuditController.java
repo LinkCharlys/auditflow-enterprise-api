@@ -1,5 +1,6 @@
 package com.tecnologico.auditflow.controller;
 
+import com.tecnologico.auditflow.dto.request.AddCommentRequest;
 import com.tecnologico.auditflow.dto.request.CreateAuditRequest;
 import com.tecnologico.auditflow.dto.request.EscalateAuditRequest;
 import com.tecnologico.auditflow.dto.request.EvaluateChecklistItemRequest;
@@ -104,6 +105,14 @@ public class AuditController {
     @PreAuthorize("hasAnyRole('ADMIN', 'LEAD_AUDITOR')")
     public ResponseEntity<AuditDetailResponse> closeAudit(@PathVariable Long id) {
         return ResponseEntity.ok(auditService.closeAudit(id));
+    }
+
+    @PostMapping("/{id}/comments")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LEAD_AUDITOR', 'JUNIOR_AUDITOR', 'AUDITED_AREA')")
+    public ResponseEntity<AuditTrailResponse> addComment(
+            @PathVariable Long id,
+            @Valid @RequestBody AddCommentRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(auditService.addComment(id, request.comment()));
     }
 
     @GetMapping("/{id}/history")

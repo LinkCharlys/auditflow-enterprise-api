@@ -9,6 +9,7 @@ import com.tecnologico.auditflow.entity.enums.FindingStatus;
 import com.tecnologico.auditflow.entity.enums.RoleName;
 import com.tecnologico.auditflow.exception.BusinessRuleException;
 import com.tecnologico.auditflow.exception.DuplicateResourceException;
+import com.tecnologico.auditflow.exception.ResourceNotFoundException;
 import com.tecnologico.auditflow.mapper.AuditMapper;
 import com.tecnologico.auditflow.repository.AuditRepository;
 import com.tecnologico.auditflow.repository.AuditTrailRepository;
@@ -191,6 +192,39 @@ class AuditServiceTest {
         assertEquals(newDate, overdue.getDueDate());
         assertNull(audit.getEscalationReason());
         verify(auditTrailService).recordEvent(eq(audit), eq("HALLAZGO_FECHA_REPROGRAMADA"), contains("#7"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = AuditStatus.class, names = {"PLANEADA", "EN_CURSO", "EN_REVISION", "ESCALADA"})
+    @DisplayName("Comentar: se registra como COMMENT_ADDED mientras la auditoría no esté cerrada")
+    void addComment_onOpenAudit_recordsTrail(AuditStatus status) {
+        Audit audit = TestData.audit(1L, status);
+        when(auditRepository.findById(1L)).thenReturn(Optional.of(audit));
+
+        auditService.addComment(1L, "  Revisar evidencia  ");
+
+        verify(auditTrailService).recordEvent(audit, "COMMENT_ADDED", "Revisar evidencia");
+    }
+
+    @Test
+    @DisplayName("Comentar: una auditoría CERRADA no admite comentarios")
+    void addComment_onClosedAudit_isRejected() {
+        when(auditRepository.findById(1L))
+                .thenReturn(Optional.of(TestData.audit(1L, AuditStatus.CERRADA)));
+
+        assertThrows(BusinessRuleException.class, () -> auditService.addComment(1L, "tarde"));
+
+        verifyNoInteractions(auditTrailService);
+    }
+
+    @Test
+    @DisplayName("Comentar: una auditoría inexistente responde no encontrada")
+    void addComment_unknownAudit_isNotFound() {
+        when(auditRepository.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> auditService.addComment(1L, "hola"));
+
+        verifyNoInteractions(auditTrailService);
     }
 
     @Test

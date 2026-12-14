@@ -96,6 +96,7 @@ class SecurityRbacTest {
                 new Endpoint(HttpMethod.PATCH, "/api/v1/audits/1/resolve-escalation", resolve, 200, managers),
                 new Endpoint(HttpMethod.PATCH, "/api/v1/audits/1/close", null, 200, managers),
                 new Endpoint(HttpMethod.GET, "/api/v1/audits/1/history", null, 200, all),
+                new Endpoint(HttpMethod.POST, "/api/v1/audits/1/comments", "{\"comment\":\"c\"}", 201, all),
                 new Endpoint(HttpMethod.POST, "/api/v1/audits/1/findings", finding, 201, auditors),
                 new Endpoint(HttpMethod.GET, "/api/v1/audits/1/findings", null, 200, all),
                 new Endpoint(HttpMethod.PATCH, "/api/v1/findings/1/start-remediation", null, 200, area),

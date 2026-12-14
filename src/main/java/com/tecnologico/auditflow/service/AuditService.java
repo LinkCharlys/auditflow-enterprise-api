@@ -236,6 +236,17 @@ public class AuditService {
         return auditMapper.toDetailResponse(updated);
     }
 
+    @Transactional
+    public AuditTrailResponse addComment(Long id, String comment) {
+        Audit audit = auditRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Auditoría no encontrada con ID: " + id));
+        // Una auditoría ESCALADA sí admite comentarios: sirven para acordar su resolución
+        if (audit.getStatus() == AuditStatus.CERRADA) {
+            throw new BusinessRuleException("No se permiten comentarios sobre una auditoría CERRADA");
+        }
+        return auditMapper.toTrailResponse(auditTrailService.recordEvent(audit, "COMMENT_ADDED", comment.trim()));
+    }
+
     @Transactional(readOnly = true)
     public List<AuditTrailResponse> getAuditHistory(Long id) {
         if (!auditRepository.existsById(id)) {

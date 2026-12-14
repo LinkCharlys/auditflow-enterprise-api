@@ -20,8 +20,8 @@ public class AuditTrailService {
     private final AuditTrailRepository auditTrailRepository;
 
     @Transactional
-    public void recordEvent(Audit audit, String action, String detail) {
-        recordEventWithActor(audit, action, detail, resolveCurrentActor());
+    public AuditTrail recordEvent(Audit audit, String action, String detail) {
+        return recordEventWithActor(audit, action, detail, resolveCurrentActor());
     }
 
     @Transactional
@@ -29,7 +29,7 @@ public class AuditTrailService {
         recordEventWithActor(audit, action, detail, systemActor);
     }
 
-    private void recordEventWithActor(Audit audit, String action, String detail, String actor) {
+    private AuditTrail recordEventWithActor(Audit audit, String action, String detail, String actor) {
         String safeDetail = detail != null && detail.length() > MAX_DETAIL_LENGTH
                 ? detail.substring(0, MAX_DETAIL_LENGTH)
                 : detail;
@@ -42,7 +42,7 @@ public class AuditTrailService {
                 .occurredAt(LocalDateTime.now())
                 .build();
 
-        auditTrailRepository.save(trail);
+        return auditTrailRepository.save(trail);
     }
 
     private String resolveCurrentActor() {
