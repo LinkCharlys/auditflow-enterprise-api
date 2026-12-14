@@ -1,0 +1,94 @@
+package com.tecnologico.auditflow.controller;
+
+import com.tecnologico.auditflow.dto.request.CreateAuditRequest;
+import com.tecnologico.auditflow.dto.request.EscalateAuditRequest;
+import com.tecnologico.auditflow.dto.request.EvaluateChecklistItemRequest;
+import com.tecnologico.auditflow.dto.request.ResolveEscalationRequest;
+import com.tecnologico.auditflow.dto.response.AuditDetailResponse;
+import com.tecnologico.auditflow.dto.response.AuditSummaryResponse;
+import com.tecnologico.auditflow.dto.response.AuditTrailResponse;
+import com.tecnologico.auditflow.entity.enums.AuditStatus;
+import com.tecnologico.auditflow.service.AuditService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/audits")
+@RequiredArgsConstructor
+public class AuditController {
+
+    private final AuditService auditService;
+
+    @PostMapping
+    public ResponseEntity<AuditDetailResponse> createAudit(@Valid @RequestBody CreateAuditRequest request) {
+        AuditDetailResponse created = auditService.createAudit(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
+    }
+
+    @GetMapping
+    public ResponseEntity<Page<AuditSummaryResponse>> getAllAudits(
+            @RequestParam(required = false) AuditStatus status,
+            @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+        return ResponseEntity.ok(auditService.getAllAudits(status, pageable));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<AuditDetailResponse> getAuditById(@PathVariable Long id) {
+        return ResponseEntity.ok(auditService.getAuditById(id));
+    }
+
+    @PatchMapping("/{id}/start")
+    public ResponseEntity<AuditDetailResponse> startAudit(@PathVariable Long id) {
+        return ResponseEntity.ok(auditService.startAudit(id));
+    }
+
+    @PatchMapping("/{id}/submit-review")
+    public ResponseEntity<AuditDetailResponse> submitForReview(@PathVariable Long id) {
+        return ResponseEntity.ok(auditService.submitForReview(id));
+    }
+
+    @PatchMapping("/{auditId}/checklist/{itemId}")
+    public ResponseEntity<AuditDetailResponse> evaluateChecklistItem(
+            @PathVariable Long auditId,
+            @PathVariable Long itemId,
+            @Valid @RequestBody EvaluateChecklistItemRequest request) {
+        return ResponseEntity.ok(
+                auditService.evaluateChecklistItem(auditId, itemId, request.compliant(), request.observations())
+        );
+    }
+
+    @PatchMapping("/{id}/escalate")
+    public ResponseEntity<AuditDetailResponse> escalateAudit(
+            @PathVariable Long id,
+            @Valid @RequestBody EscalateAuditRequest request) {
+        return ResponseEntity.ok(auditService.escalateAudit(id, request));
+    }
+
+    @PatchMapping("/{id}/resolve-escalation")
+    public ResponseEntity<AuditDetailResponse> resolveEscalation(
+            @PathVariable Long id,
+            @Valid @RequestBody ResolveEscalationRequest request) {
+        return ResponseEntity.ok(
+                auditService.resolveEscalation(id, request.newCommitmentDate(), request.resolutionNote())
+        );
+    }
+
+    @PatchMapping("/{id}/close")
+    public ResponseEntity<AuditDetailResponse> closeAudit(@PathVariable Long id) {
+        return ResponseEntity.ok(auditService.closeAudit(id));
+    }
+
+    @GetMapping("/{id}/history")
+    public ResponseEntity<List<AuditTrailResponse>> getAuditHistory(@PathVariable Long id) {
+        return ResponseEntity.ok(auditService.getAuditHistory(id));
+    }
+}
