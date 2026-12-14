@@ -2,6 +2,7 @@ package com.tecnologico.auditflow.service;
 
 import com.tecnologico.auditflow.dto.request.CreateAuditRequest;
 import com.tecnologico.auditflow.dto.request.EscalateAuditRequest;
+import com.tecnologico.auditflow.dto.response.ActiveAuditMetricsResponse;
 import com.tecnologico.auditflow.dto.response.AuditDetailResponse;
 import com.tecnologico.auditflow.dto.response.AuditSummaryResponse;
 import com.tecnologico.auditflow.dto.response.AuditTrailResponse;
@@ -10,6 +11,7 @@ import com.tecnologico.auditflow.entity.ChecklistItem;
 import com.tecnologico.auditflow.entity.Finding;
 import com.tecnologico.auditflow.entity.User;
 import com.tecnologico.auditflow.entity.enums.AuditStatus;
+import com.tecnologico.auditflow.entity.enums.CriticalityLevel;
 import com.tecnologico.auditflow.entity.enums.FindingStatus;
 import com.tecnologico.auditflow.entity.enums.RoleName;
 import com.tecnologico.auditflow.exception.BusinessRuleException;
@@ -17,6 +19,7 @@ import com.tecnologico.auditflow.exception.DuplicateResourceException;
 import com.tecnologico.auditflow.exception.ResourceNotFoundException;
 import com.tecnologico.auditflow.mapper.AuditMapper;
 import com.tecnologico.auditflow.repository.AuditRepository;
+import com.tecnologico.auditflow.repository.AuditSpecification;
 import com.tecnologico.auditflow.repository.AuditTrailRepository;
 import com.tecnologico.auditflow.repository.FindingRepository;
 import com.tecnologico.auditflow.repository.UserRepository;
@@ -92,11 +95,15 @@ public class AuditService {
     }
 
     @Transactional(readOnly = true)
-    public Page<AuditSummaryResponse> getAllAudits(AuditStatus status, Pageable pageable) {
-        Page<Audit> page = (status != null)
-                ? auditRepository.findByStatus(status, pageable)
-                : auditRepository.findAll(pageable);
+    public Page<AuditSummaryResponse> getAllAudits(AuditStatus status, String projectCode, String area, Pageable pageable) {
+        Page<Audit> page = auditRepository.findAll(AuditSpecification.withFilters(status, projectCode, area), pageable);
         return page.map(auditMapper::toSummaryResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ActiveAuditMetricsResponse> getActiveAuditMetrics() {
+        return auditRepository.findActiveAuditMetrics(
+                AuditStatus.CERRADA, FindingStatus.SOLVENTADO, CriticalityLevel.CRITICA);
     }
 
     @Transactional(readOnly = true)
@@ -218,7 +225,7 @@ public class AuditService {
             throw new BusinessRuleException("Solo se puede cerrar una auditoría que esté en estado EN_REVISION. Estado actual: " + audit.getStatus());
         }
 
-        long pendingFindings = findingRepository.countByAuditIdAndStatusNot(id, FindingStatus.SOLVENTADO);
+        long pendingFindings = findingRepository.countOpenByAuditId(id, FindingStatus.SOLVENTADO);
         if (pendingFindings > 0) {
             throw new BusinessRuleException("No se puede cerrar la auditoría porque tiene " + pendingFindings + " hallazgo(s) sin solventar");
         }
@@ -227,6 +234,17 @@ public class AuditService {
         Audit updated = auditRepository.save(audit);
         auditTrailService.recordEvent(updated, "AUDITORIA_CERRADA", "Auditoría cerrada formalmente sin hallazgos pendientes");
         return auditMapper.toDetailResponse(updated);
+    }
+
+    @Transactional
+    public AuditTrailResponse addComment(Long id, String comment) {
+        Audit audit = auditRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Auditoría no encontrada con ID: " + id));
+        // Una auditoría ESCALADA sí admite comentarios: sirven para acordar su resolución
+        if (audit.getStatus() == AuditStatus.CERRADA) {
+            throw new BusinessRuleException("No se permiten comentarios sobre una auditoría CERRADA");
+        }
+        return auditMapper.toTrailResponse(auditTrailService.recordEvent(audit, "COMMENT_ADDED", comment.trim()));
     }
 
     @Transactional(readOnly = true)

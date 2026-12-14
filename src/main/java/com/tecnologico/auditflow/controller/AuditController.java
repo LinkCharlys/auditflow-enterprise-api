@@ -1,9 +1,11 @@
 package com.tecnologico.auditflow.controller;
 
+import com.tecnologico.auditflow.dto.request.AddCommentRequest;
 import com.tecnologico.auditflow.dto.request.CreateAuditRequest;
 import com.tecnologico.auditflow.dto.request.EscalateAuditRequest;
 import com.tecnologico.auditflow.dto.request.EvaluateChecklistItemRequest;
 import com.tecnologico.auditflow.dto.request.ResolveEscalationRequest;
+import com.tecnologico.auditflow.dto.response.ActiveAuditMetricsResponse;
 import com.tecnologico.auditflow.dto.response.AuditDetailResponse;
 import com.tecnologico.auditflow.dto.response.AuditSummaryResponse;
 import com.tecnologico.auditflow.dto.response.AuditTrailResponse;
@@ -40,8 +42,16 @@ public class AuditController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Page<AuditSummaryResponse>> getAllAudits(
             @RequestParam(required = false) AuditStatus status,
+            @RequestParam(required = false) String projectCode,
+            @RequestParam(required = false) String area,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(auditService.getAllAudits(status, pageable));
+        return ResponseEntity.ok(auditService.getAllAudits(status, projectCode, area, pageable));
+    }
+
+    @GetMapping("/metrics")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<List<ActiveAuditMetricsResponse>> getActiveAuditMetrics() {
+        return ResponseEntity.ok(auditService.getActiveAuditMetrics());
     }
 
     @GetMapping("/{id}")
@@ -95,6 +105,14 @@ public class AuditController {
     @PreAuthorize("hasAnyRole('ADMIN', 'LEAD_AUDITOR')")
     public ResponseEntity<AuditDetailResponse> closeAudit(@PathVariable Long id) {
         return ResponseEntity.ok(auditService.closeAudit(id));
+    }
+
+    @PostMapping("/{id}/comments")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LEAD_AUDITOR', 'JUNIOR_AUDITOR', 'AUDITED_AREA')")
+    public ResponseEntity<AuditTrailResponse> addComment(
+            @PathVariable Long id,
+            @Valid @RequestBody AddCommentRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(auditService.addComment(id, request.comment()));
     }
 
     @GetMapping("/{id}/history")

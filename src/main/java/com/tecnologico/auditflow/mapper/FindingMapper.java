@@ -9,5 +9,6 @@ import org.mapstruct.Mapping;
 public interface FindingMapper {
 
     @Mapping(target = "responsibleUserName", source = "responsibleUser.fullName")
+    @Mapping(target = "checklistItemId", source = "checklistItem.id")
     FindingResponse toResponse(Finding entity);
 }

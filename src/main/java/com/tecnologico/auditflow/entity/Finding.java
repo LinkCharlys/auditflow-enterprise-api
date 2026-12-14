@@ -41,6 +41,10 @@ public class Finding extends BaseEntity {
     @JoinColumn(name = "audit_id", nullable = false)
     private Audit audit;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "checklist_item_id")
+    private ChecklistItem checklistItem;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "responsible_user_id", nullable = false)
     private User responsibleUser;

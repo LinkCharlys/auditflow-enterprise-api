@@ -4,9 +4,9 @@ services:
     container_name: auditflow-db
     restart: unless-stopped
     environment:
-      POSTGRES_DB: auditflow_db
-      POSTGRES_USER: auditflow_user
-      POSTGRES_PASSWORD: auditflow_pass
+      POSTGRES_DB: ${POSTGRES_DB:-auditflow_db}
+      POSTGRES_USER: ${POSTGRES_USER:-${DB_USERNAME:-auditflow_user}}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-${DB_PASSWORD:-auditflow_pass}}
     ports:
       - "5432:5432"
     volumes:

@@ -24,5 +24,8 @@ public record CreateFindingRequest(
         LocalDate dueDate,
 
         @NotNull(message = "El usuario responsable es obligatorio")
-        Long responsibleUserId
+        Long responsibleUserId,
+
+        // Opcional: criterio del checklist de la misma auditoría
+        Long checklistItemId
 ) {}

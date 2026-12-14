@@ -4,6 +4,7 @@ import com.tecnologico.auditflow.dto.request.CreateFindingRequest;
 import com.tecnologico.auditflow.dto.request.RemediateFindingRequest;
 import com.tecnologico.auditflow.dto.response.FindingResponse;
 import com.tecnologico.auditflow.entity.Audit;
+import com.tecnologico.auditflow.entity.ChecklistItem;
 import com.tecnologico.auditflow.entity.Finding;
 import com.tecnologico.auditflow.entity.User;
 import com.tecnologico.auditflow.entity.enums.AuditStatus;
@@ -12,6 +13,7 @@ import com.tecnologico.auditflow.exception.BusinessRuleException;
 import com.tecnologico.auditflow.exception.ResourceNotFoundException;
 import com.tecnologico.auditflow.mapper.FindingMapper;
 import com.tecnologico.auditflow.repository.AuditRepository;
+import com.tecnologico.auditflow.repository.ChecklistItemRepository;
 import com.tecnologico.auditflow.repository.FindingRepository;
 import com.tecnologico.auditflow.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,7 @@ public class FindingService {
     private final FindingRepository findingRepository;
     private final AuditRepository auditRepository;
     private final UserRepository userRepository;
+    private final ChecklistItemRepository checklistItemRepository;
     private final AuditTrailService auditTrailService;
     private final FindingMapper findingMapper;
 
@@ -50,6 +53,8 @@ public class FindingService {
             throw new BusinessRuleException("El usuario responsable asignado se encuentra inactivo: " + responsible.getEmail());
         }
 
+        ChecklistItem checklistItem = resolveChecklistItem(auditId, request.checklistItemId());
+
         Finding finding = Finding.builder()
                 .title(request.title())
                 .description(request.description())
@@ -57,6 +62,7 @@ public class FindingService {
                 .status(FindingStatus.ABIERTO)
                 .dueDate(request.dueDate())
                 .audit(audit)
+                .checklistItem(checklistItem)
                 .responsibleUser(responsible)
                 .build();
 
@@ -162,6 +168,18 @@ public class FindingService {
     private Finding findDetailedFindingOrThrow(Long findingId) {
         return findingRepository.findDetailedById(findingId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hallazgo no encontrado con ID: " + findingId));
+    }
+
+    private ChecklistItem resolveChecklistItem(Long auditId, Long checklistItemId) {
+        if (checklistItemId == null) {
+            return null;
+        }
+        ChecklistItem item = checklistItemRepository.findById(checklistItemId)
+                .orElseThrow(() -> new ResourceNotFoundException("Ítem de checklist no encontrado con ID: " + checklistItemId));
+        if (!item.getAudit().getId().equals(auditId)) {
+            throw new BusinessRuleException("El ítem de checklist #" + checklistItemId + " no pertenece a la auditoría #" + auditId);
+        }
+        return item;
     }
 
     private void ensureAuditAllowsFindingChanges(Audit audit) {

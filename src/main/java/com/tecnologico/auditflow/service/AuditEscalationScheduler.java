@@ -39,7 +39,7 @@ public class AuditEscalationScheduler {
     public void autoEscalateOverdueAudits() {
         LocalDate today = LocalDate.now();
 
-        List<Audit> overdueAudits = auditRepository.findByStatusInAndCommitmentDateBefore(
+        List<Audit> overdueAudits = auditRepository.findOverdue(
                 List.copyOf(ESCALATABLE_STATUSES),
                 today
         );
