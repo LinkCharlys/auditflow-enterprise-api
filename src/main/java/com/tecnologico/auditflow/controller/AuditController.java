@@ -17,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -29,12 +30,14 @@ public class AuditController {
     private final AuditService auditService;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'LEAD_AUDITOR')")
     public ResponseEntity<AuditDetailResponse> createAudit(@Valid @RequestBody CreateAuditRequest request) {
         AuditDetailResponse created = auditService.createAudit(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
     @GetMapping
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Page<AuditSummaryResponse>> getAllAudits(
             @RequestParam(required = false) AuditStatus status,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
@@ -42,21 +45,25 @@ public class AuditController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<AuditDetailResponse> getAuditById(@PathVariable Long id) {
         return ResponseEntity.ok(auditService.getAuditById(id));
     }
 
     @PatchMapping("/{id}/start")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LEAD_AUDITOR')")
     public ResponseEntity<AuditDetailResponse> startAudit(@PathVariable Long id) {
         return ResponseEntity.ok(auditService.startAudit(id));
     }
 
     @PatchMapping("/{id}/submit-review")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LEAD_AUDITOR')")
     public ResponseEntity<AuditDetailResponse> submitForReview(@PathVariable Long id) {
         return ResponseEntity.ok(auditService.submitForReview(id));
     }
 
     @PatchMapping("/{auditId}/checklist/{itemId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LEAD_AUDITOR', 'JUNIOR_AUDITOR')")
     public ResponseEntity<AuditDetailResponse> evaluateChecklistItem(
             @PathVariable Long auditId,
             @PathVariable Long itemId,
@@ -67,6 +74,7 @@ public class AuditController {
     }
 
     @PatchMapping("/{id}/escalate")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LEAD_AUDITOR')")
     public ResponseEntity<AuditDetailResponse> escalateAudit(
             @PathVariable Long id,
             @Valid @RequestBody EscalateAuditRequest request) {
@@ -74,6 +82,7 @@ public class AuditController {
     }
 
     @PatchMapping("/{id}/resolve-escalation")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LEAD_AUDITOR')")
     public ResponseEntity<AuditDetailResponse> resolveEscalation(
             @PathVariable Long id,
             @Valid @RequestBody ResolveEscalationRequest request) {
@@ -83,11 +92,13 @@ public class AuditController {
     }
 
     @PatchMapping("/{id}/close")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LEAD_AUDITOR')")
     public ResponseEntity<AuditDetailResponse> closeAudit(@PathVariable Long id) {
         return ResponseEntity.ok(auditService.closeAudit(id));
     }
 
     @GetMapping("/{id}/history")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<AuditTrailResponse>> getAuditHistory(@PathVariable Long id) {
         return ResponseEntity.ok(auditService.getAuditHistory(id));
     }
