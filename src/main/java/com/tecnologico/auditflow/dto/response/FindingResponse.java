@@ -12,5 +12,6 @@ public record FindingResponse(
         FindingStatus status,
         LocalDate dueDate,
         String responsibleUserName,
-        String remediationEvidence
+        String remediationEvidence,
+        Long checklistItemId
 ) {}

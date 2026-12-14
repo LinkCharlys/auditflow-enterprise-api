@@ -12,7 +12,7 @@ import java.util.Optional;
 
 public interface FindingRepository extends JpaRepository<Finding, Long> {
 
-    @EntityGraph(attributePaths = {"responsibleUser"})
+    @EntityGraph(attributePaths = {"responsibleUser", "checklistItem"})
     List<Finding> findByAuditId(Long auditId);
 
     @EntityGraph(attributePaths = {"audit", "responsibleUser"})

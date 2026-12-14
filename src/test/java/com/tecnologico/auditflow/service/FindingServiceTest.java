@@ -3,14 +3,17 @@ package com.tecnologico.auditflow.service;
 import com.tecnologico.auditflow.dto.request.CreateFindingRequest;
 import com.tecnologico.auditflow.dto.request.RemediateFindingRequest;
 import com.tecnologico.auditflow.entity.Audit;
+import com.tecnologico.auditflow.entity.ChecklistItem;
 import com.tecnologico.auditflow.entity.Finding;
 import com.tecnologico.auditflow.entity.enums.AuditStatus;
 import com.tecnologico.auditflow.entity.enums.CriticalityLevel;
 import com.tecnologico.auditflow.entity.enums.FindingStatus;
 import com.tecnologico.auditflow.entity.enums.RoleName;
 import com.tecnologico.auditflow.exception.BusinessRuleException;
+import com.tecnologico.auditflow.exception.ResourceNotFoundException;
 import com.tecnologico.auditflow.mapper.FindingMapper;
 import com.tecnologico.auditflow.repository.AuditRepository;
+import com.tecnologico.auditflow.repository.ChecklistItemRepository;
 import com.tecnologico.auditflow.repository.FindingRepository;
 import com.tecnologico.auditflow.repository.UserRepository;
 import org.junit.jupiter.api.DisplayName;
@@ -18,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -41,6 +45,7 @@ class FindingServiceTest {
     @Mock private FindingRepository findingRepository;
     @Mock private AuditRepository auditRepository;
     @Mock private UserRepository userRepository;
+    @Mock private ChecklistItemRepository checklistItemRepository;
     @Mock private AuditTrailService auditTrailService;
     @Mock private FindingMapper findingMapper;
 
@@ -53,8 +58,65 @@ class FindingServiceTest {
     }
 
     private CreateFindingRequest createRequest() {
+        return createRequest(null);
+    }
+
+    private CreateFindingRequest createRequest(Long checklistItemId) {
         return new CreateFindingRequest("Sin respaldos", "No hay política", CriticalityLevel.ALTA,
-                LocalDate.now().plusDays(7), 4L);
+                LocalDate.now().plusDays(7), 4L, checklistItemId);
+    }
+
+    private void givenAuditInProgressWithResponsible() {
+        when(auditRepository.findById(1L))
+                .thenReturn(Optional.of(TestData.audit(1L, AuditStatus.EN_CURSO)));
+        when(userRepository.findById(4L))
+                .thenReturn(Optional.of(TestData.user(4L, RoleName.ROLE_AUDITED_AREA, true)));
+    }
+
+    private ChecklistItem checklistItemOfAudit(Long auditId) {
+        ChecklistItem item = ChecklistItem.builder()
+                .criterion("Criterio")
+                .audit(TestData.audit(auditId, AuditStatus.EN_CURSO))
+                .build();
+        item.setId(9L);
+        return item;
+    }
+
+    @Test
+    @DisplayName("Registrar hallazgo: queda ligado al criterio de su misma auditoría")
+    void createFinding_withChecklistItem_linksIt() {
+        givenAuditInProgressWithResponsible();
+        ChecklistItem item = checklistItemOfAudit(1L);
+        when(checklistItemRepository.findById(9L)).thenReturn(Optional.of(item));
+        when(findingRepository.save(any(Finding.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        findingService.createFinding(1L, createRequest(9L));
+
+        ArgumentCaptor<Finding> captor = ArgumentCaptor.forClass(Finding.class);
+        verify(findingRepository).save(captor.capture());
+        assertEquals(item, captor.getValue().getChecklistItem());
+    }
+
+    @Test
+    @DisplayName("Registrar hallazgo: un criterio de otra auditoría se rechaza")
+    void createFinding_checklistItemFromOtherAudit_isRejected() {
+        givenAuditInProgressWithResponsible();
+        when(checklistItemRepository.findById(9L)).thenReturn(Optional.of(checklistItemOfAudit(2L)));
+
+        assertThrows(BusinessRuleException.class, () -> findingService.createFinding(1L, createRequest(9L)));
+
+        verify(findingRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Registrar hallazgo: un criterio inexistente responde no encontrado")
+    void createFinding_unknownChecklistItem_isNotFound() {
+        givenAuditInProgressWithResponsible();
+        when(checklistItemRepository.findById(9L)).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () -> findingService.createFinding(1L, createRequest(9L)));
+
+        verify(findingRepository, never()).save(any());
     }
 
     @Test
