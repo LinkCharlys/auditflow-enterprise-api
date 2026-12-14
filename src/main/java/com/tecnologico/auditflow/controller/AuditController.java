@@ -40,8 +40,10 @@ public class AuditController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<Page<AuditSummaryResponse>> getAllAudits(
             @RequestParam(required = false) AuditStatus status,
+            @RequestParam(required = false) String projectCode,
+            @RequestParam(required = false) String area,
             @PageableDefault(size = 10, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-        return ResponseEntity.ok(auditService.getAllAudits(status, pageable));
+        return ResponseEntity.ok(auditService.getAllAudits(status, projectCode, area, pageable));
     }
 
     @GetMapping("/{id}")

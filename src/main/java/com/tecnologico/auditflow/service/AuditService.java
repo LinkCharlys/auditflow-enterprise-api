@@ -17,6 +17,7 @@ import com.tecnologico.auditflow.exception.DuplicateResourceException;
 import com.tecnologico.auditflow.exception.ResourceNotFoundException;
 import com.tecnologico.auditflow.mapper.AuditMapper;
 import com.tecnologico.auditflow.repository.AuditRepository;
+import com.tecnologico.auditflow.repository.AuditSpecification;
 import com.tecnologico.auditflow.repository.AuditTrailRepository;
 import com.tecnologico.auditflow.repository.FindingRepository;
 import com.tecnologico.auditflow.repository.UserRepository;
@@ -92,10 +93,8 @@ public class AuditService {
     }
 
     @Transactional(readOnly = true)
-    public Page<AuditSummaryResponse> getAllAudits(AuditStatus status, Pageable pageable) {
-        Page<Audit> page = (status != null)
-                ? auditRepository.findByStatus(status, pageable)
-                : auditRepository.findAll(pageable);
+    public Page<AuditSummaryResponse> getAllAudits(AuditStatus status, String projectCode, String area, Pageable pageable) {
+        Page<Audit> page = auditRepository.findAll(AuditSpecification.withFilters(status, projectCode, area), pageable);
         return page.map(auditMapper::toSummaryResponse);
     }
 
