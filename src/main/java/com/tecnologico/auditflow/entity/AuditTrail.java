@@ -2,14 +2,15 @@ package com.tecnologico.auditflow.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Immutable;
 
 import java.time.LocalDateTime;
 
 @Getter
-@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@Immutable
 @Entity
 @Table(name = "audit_trail")
 public class AuditTrail {
