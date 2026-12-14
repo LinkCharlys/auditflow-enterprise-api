@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -22,6 +23,7 @@ public class FindingController {
     private final FindingService findingService;
 
     @PostMapping("/audits/{auditId}/findings")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LEAD_AUDITOR', 'JUNIOR_AUDITOR')")
     public ResponseEntity<FindingResponse> createFinding(
             @PathVariable Long auditId,
             @Valid @RequestBody CreateFindingRequest request) {
@@ -30,16 +32,19 @@ public class FindingController {
     }
 
     @GetMapping("/audits/{auditId}/findings")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<FindingResponse>> getFindingsByAudit(@PathVariable Long auditId) {
         return ResponseEntity.ok(findingService.getFindingsByAudit(auditId));
     }
 
     @PatchMapping("/findings/{findingId}/start-remediation")
+    @PreAuthorize("hasAnyRole('ADMIN', 'AUDITED_AREA')")
     public ResponseEntity<FindingResponse> startRemediation(@PathVariable Long findingId) {
         return ResponseEntity.ok(findingService.startRemediation(findingId));
     }
 
     @PatchMapping("/findings/{findingId}/remediate")
+    @PreAuthorize("hasAnyRole('ADMIN', 'AUDITED_AREA')")
     public ResponseEntity<FindingResponse> remediateFinding(
             @PathVariable Long findingId,
             @Valid @RequestBody RemediateFindingRequest request) {
@@ -47,6 +52,7 @@ public class FindingController {
     }
 
     @PatchMapping("/findings/{findingId}/approve")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LEAD_AUDITOR')")
     public ResponseEntity<FindingResponse> approveFinding(
             @PathVariable Long findingId,
             @Valid @RequestBody(required = false) ApproveFindingRequest request) {
@@ -55,6 +61,7 @@ public class FindingController {
     }
 
     @PatchMapping("/findings/{findingId}/reject")
+    @PreAuthorize("hasAnyRole('ADMIN', 'LEAD_AUDITOR')")
     public ResponseEntity<FindingResponse> rejectFinding(
             @PathVariable Long findingId,
             @Valid @RequestBody RejectFindingRequest request) {
