@@ -37,7 +37,7 @@ class AuditEscalationSchedulerTest {
     @InjectMocks private AuditEscalationScheduler scheduler;
 
     private void givenOverdue(List<Audit> audits, List<Finding> criticalFindings) {
-        when(auditRepository.findByStatusInAndCommitmentDateBefore(anyList(), any(LocalDate.class)))
+        when(auditRepository.findOverdue(anyList(), any(LocalDate.class)))
                 .thenReturn(audits);
         when(findingRepository.findByCriticalityAndStatusNotAndDueDateBefore(
                 eq(CriticalityLevel.CRITICA), eq(FindingStatus.SOLVENTADO), any(LocalDate.class)))

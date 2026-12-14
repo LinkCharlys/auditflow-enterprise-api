@@ -5,6 +5,8 @@ import com.tecnologico.auditflow.entity.enums.CriticalityLevel;
 import com.tecnologico.auditflow.entity.enums.FindingStatus;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -18,7 +20,8 @@ public interface FindingRepository extends JpaRepository<Finding, Long> {
     @EntityGraph(attributePaths = {"audit", "responsibleUser"})
     Optional<Finding> findDetailedById(Long id);
 
-    long countByAuditIdAndStatusNot(Long auditId, FindingStatus status);
+    @Query("SELECT COUNT(f) FROM Finding f WHERE f.audit.id = :auditId AND f.status <> :solved")
+    long countOpenByAuditId(@Param("auditId") Long auditId, @Param("solved") FindingStatus solved);
 
     @EntityGraph(attributePaths = {"audit", "responsibleUser"})
     List<Finding> findByCriticalityAndStatusNotAndDueDateBefore(

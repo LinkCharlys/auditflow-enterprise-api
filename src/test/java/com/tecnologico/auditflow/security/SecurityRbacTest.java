@@ -88,6 +88,7 @@ class SecurityRbacTest {
                 new Endpoint(HttpMethod.POST, "/api/v1/audits", audit, 201, managers),
                 new Endpoint(HttpMethod.GET, "/api/v1/audits", null, 200, all),
                 new Endpoint(HttpMethod.GET, "/api/v1/audits/1", null, 200, all),
+                new Endpoint(HttpMethod.GET, "/api/v1/audits/metrics", null, 200, all),
                 new Endpoint(HttpMethod.PATCH, "/api/v1/audits/1/start", null, 200, managers),
                 new Endpoint(HttpMethod.PATCH, "/api/v1/audits/1/submit-review", null, 200, managers),
                 new Endpoint(HttpMethod.PATCH, "/api/v1/audits/1/checklist/1", "{\"compliant\":true}", 200, auditors),

@@ -125,7 +125,7 @@ class AuditServiceTest {
     void closeAudit_withPendingFindings_isRejected() {
         Audit audit = TestData.audit(1L, AuditStatus.EN_REVISION);
         when(auditRepository.findDetailedById(1L)).thenReturn(Optional.of(audit));
-        when(findingRepository.countByAuditIdAndStatusNot(1L, FindingStatus.SOLVENTADO)).thenReturn(1L);
+        when(findingRepository.countOpenByAuditId(1L, FindingStatus.SOLVENTADO)).thenReturn(1L);
 
         assertThrows(BusinessRuleException.class, () -> auditService.closeAudit(1L));
 
@@ -138,7 +138,7 @@ class AuditServiceTest {
     void closeAudit_inReviewWithoutPending_closes() {
         Audit audit = TestData.audit(1L, AuditStatus.EN_REVISION);
         when(auditRepository.findDetailedById(1L)).thenReturn(Optional.of(audit));
-        when(findingRepository.countByAuditIdAndStatusNot(1L, FindingStatus.SOLVENTADO)).thenReturn(0L);
+        when(findingRepository.countOpenByAuditId(1L, FindingStatus.SOLVENTADO)).thenReturn(0L);
         when(auditRepository.save(audit)).thenReturn(audit);
 
         auditService.closeAudit(1L);
